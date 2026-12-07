@@ -5,7 +5,7 @@ import streamlit as st
 
 st.set_page_config(page_title="J.A.R.V.I.S.", page_icon="🤖", layout="centered")
 
-for key in ("LLM_API_KEY", "LLM_BASE_URL", "LLM_MODEL", "JARVIS_USER"):
+for key in ("LLM_API_KEY", "LLM_BASE_URL", "LLM_MODEL", "JARVIS_USER", "JARVIS_TZ", "JARVIS_WEB_DEMO"):
     if key not in os.environ:
         try:
             if key in st.secrets:
@@ -13,18 +13,35 @@ for key in ("LLM_API_KEY", "LLM_BASE_URL", "LLM_MODEL", "JARVIS_USER"):
         except FileNotFoundError:
             pass
 
+import tempfile  # noqa: E402
+from pathlib import Path  # noqa: E402
+
 from jarvis import voice  # noqa: E402
 from jarvis.assistant import Jarvis  # noqa: E402
+from jarvis.memory import Memory  # noqa: E402
+from jarvis.tools import REGISTRY  # noqa: E402
+
+# On a public server, tools that act on "this computer" or keep shared files make no sense,
+# so the hosted demo keeps only information tools and gives each visitor a private memory.
+WEB_DEMO = os.getenv("JARVIS_WEB_DEMO", "").lower() in {"1", "true", "yes"}
+WEB_SAFE = {"get_time", "web_search", "wikipedia", "weather", "calculate", "remember", "forget"}
 
 st.title("🤖 J.A.R.V.I.S.")
 st.caption("Voice AI assistant: web search, Wikipedia, weather, notes, reminders, maths and long-term memory.")
+if os.getenv("JARVIS_WEB_DEMO", "").lower() in {"1", "true", "yes"}:
+    st.info("Web demo: computer-control tools (open apps, reminders, notes) work when you run Jarvis locally.", icon="ℹ️")
 
 if not os.getenv("LLM_API_KEY"):
     st.error("Set LLM_API_KEY (free Groq key) as an environment variable or in Streamlit secrets.")
     st.stop()
 
 if "jarvis" not in st.session_state:
-    st.session_state.jarvis = Jarvis()
+    if WEB_DEMO:
+        tools = {k: v for k, v in REGISTRY.items() if k in WEB_SAFE}
+        memory = Memory(Path(tempfile.mkdtemp(prefix="jarvis-")) / "memory.json")
+        st.session_state.jarvis = Jarvis(tools=tools, memory=memory)
+    else:
+        st.session_state.jarvis = Jarvis()
     st.session_state.log = []
 jarvis = st.session_state.jarvis
 

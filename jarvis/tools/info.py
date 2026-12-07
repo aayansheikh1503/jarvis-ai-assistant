@@ -1,10 +1,9 @@
 """Information tools: web search, Wikipedia, weather, date/time."""
 from __future__ import annotations
 
-from datetime import datetime
-
 import httpx
 
+from .. import config
 from .registry import tool
 
 HTTP = {"timeout": 10.0, "headers": {"User-Agent": "jarvis-ai-assistant/1.0"}, "follow_redirects": True}
@@ -12,7 +11,7 @@ HTTP = {"timeout": 10.0, "headers": {"User-Agent": "jarvis-ai-assistant/1.0"}, "
 
 @tool("Current local date and time.")
 def get_time() -> dict:
-    now = datetime.now()
+    now = config.now()
     return {"date": now.strftime("%A, %d %B %Y"), "time": now.strftime("%I:%M %p")}
 
 

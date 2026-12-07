@@ -62,3 +62,11 @@ def test_step_limit(tmp_path):
     llm = ScriptedLLM(*[msg(calls=[call("get_time", "{}")]) for _ in range(6)])
     reply = Jarvis(llm=llm, model="m", memory=Memory(tmp_path / "m.json")).ask("loop")
     assert "too many steps" in reply.text and len(reply.tool_calls) == 6
+
+
+def test_each_jarvis_has_its_own_memory(tmp_path):
+    a_mem, b_mem = Memory(tmp_path / "a.json"), Memory(tmp_path / "b.json")
+    llm = ScriptedLLM(msg(calls=[call("remember", '{"fact": "likes chess"}')]), msg("Noted."))
+    Jarvis(llm=llm, model="m", memory=a_mem).ask("I like chess")
+    Jarvis(llm=ScriptedLLM(), model="m", memory=b_mem)
+    assert a_mem.facts() == ["likes chess"] and b_mem.facts() == []

@@ -2,11 +2,10 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import datetime
 
 from . import config
 from .memory import MEMORY, Memory
-from .tools import REGISTRY
+from .tools import REGISTRY, Tool
 
 SYSTEM_PROMPT = """You are J.A.R.V.I.S., a witty, concise personal AI assistant. Address the user as {user}.
 It is {now}. Your replies are often spoken aloud, so keep them short (1-3 sentences) unless asked for detail,
@@ -43,12 +42,22 @@ class Jarvis:
         self.llm = llm
         self.model = model or config.LLM_MODEL
         self.memory = memory or MEMORY
-        self.tools = tools if tools is not None else REGISTRY
+        self.tools = dict(tools if tools is not None else REGISTRY)
+        self._bind_memory_tools()
         self.history: list[dict] = []
+
+    def _bind_memory_tools(self) -> None:
+        """Point remember/forget at this assistant's own memory, so each user of the web app has their own."""
+        if "remember" in self.tools:
+            t = self.tools["remember"]
+            self.tools["remember"] = Tool(t.name, t.description, lambda fact: (self.memory.add(fact), {"remembered": fact})[1], t.parameters)
+        if "forget" in self.tools:
+            t = self.tools["forget"]
+            self.tools["forget"] = Tool(t.name, t.description, lambda keyword: {"forgotten": self.memory.forget(keyword)}, t.parameters)
 
     def _system(self) -> dict:
         facts = "\n".join(f"- {f}" for f in self.memory.facts()) or "- nothing yet"
-        now = datetime.now().strftime("%A %d %B %Y, %I:%M %p")
+        now = config.now().strftime("%A %d %B %Y, %I:%M %p")
         return {"role": "system", "content": SYSTEM_PROMPT.format(user=config.USER_NAME, now=now, facts=facts)}
 
     def ask(self, text: str) -> Reply:

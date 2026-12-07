@@ -29,6 +29,7 @@ class Memory:
     def forget(self, keyword: str) -> int:
         facts = self.facts()
         kept = [f for f in facts if keyword.lower() not in f.lower()]
+        self.path.parent.mkdir(parents=True, exist_ok=True)
         self.path.write_text(json.dumps(kept, indent=2), encoding="utf-8")
         return len(facts) - len(kept)
 

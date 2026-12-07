@@ -66,6 +66,9 @@ python main.py                  # type, spoken replies
 streamlit run app.py            # browser UI with mic recording
 ```
 
+For a public web deployment, set `JARVIS_WEB_DEMO=1` and `JARVIS_TZ=Asia/Kolkata`. Jarvis then keeps
+only the information tools, and gives each visitor their own private memory.
+
 Settings (env vars): `LLM_MODEL` (default `llama-3.3-70b-versatile`), `LLM_BASE_URL`,
 `STT_MODEL` (default `whisper-large-v3-turbo`), `TTS_VOICE` (default `en-IN-PrabhatNeural`).
 
@@ -75,7 +78,7 @@ Settings (env vars): `LLM_MODEL` (default `llama-3.3-70b-versatile`), `LLM_BASE_
 pip install -r requirements-dev.txt && pytest -q
 ```
 
-There are 20 tests. They cover the tool-calling loop with a scripted fake LLM (multi-step calls, unknown
+There are 21 tests. They cover the tool-calling loop with a scripted fake LLM (multi-step calls, unknown
 tools, malformed arguments, step limit), memory in the prompt, schema generation, the
 calculator's refusal of code injection, the app allow-list, notes, reminders and memory persistence.
 
